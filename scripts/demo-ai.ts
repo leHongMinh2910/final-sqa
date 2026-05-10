@@ -86,6 +86,7 @@ async function main() {
       try {
         const sampleText = `${title} ${author}`;
         const vector = await embeddingService.generateVector(sampleText);
+        // hệ thống đọc vector của ai
         console.log(`[DemoAI] Embedding length: ${vector.length}`);
         console.log(`[DemoAI] Embedding sample (first 8): ${vector.slice(0, 8).join(', ')}`);
       } catch (err) {

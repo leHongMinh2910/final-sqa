@@ -39,7 +39,7 @@ function recallAtK(recommended, relevant, k) {
   const numRelevant = topK.filter(x => relevant.has(x)).length;
   return numRelevant / relevant.size;
 }
-
+// điểm thực tế của ai 5,1, 3, 2 
 function dcgAtK(recommended, relevant, k) {
   let dcg = 0;
   for (let i = 0; i < Math.min(k, recommended.length); i++) {
@@ -47,6 +47,7 @@ function dcgAtK(recommended, relevant, k) {
   }
   return dcg;
 }
+// thực tế là 1,2,10
 
 function idcgAtK(relevantCount, k) {
   let idcg = 0;
@@ -101,6 +102,7 @@ async function main() {
   }
 
   const metricsPerK = {};
+  // 1,2,10
   for (const kVal of topKs) {
     const precisions = [];
     const recalls = [];
