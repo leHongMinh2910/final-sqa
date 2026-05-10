@@ -5,6 +5,20 @@
     const yellow = text => `\x1b[33m${text}\x1b[0m`;
     const cyan = text => `\x1b[36m${text}\x1b[0m`;
     const dim = text => `\x1b[2m${text}\x1b[0m`;
+    const bold = text => `\x1b[1m${text}\x1b[0m`;
+
+    const relativePath = filePath =>
+      filePath
+        .replace(process.cwd(), '')
+        .replace(/^[/\\]/, '')
+        .replace(/\\/g, '/');
+
+    const formatIcon = status => {
+      if (status === 'passed') return green('✓');
+      if (status === 'pending') return yellow('○ SKIP');
+      if (status === 'todo') return yellow('TODO');
+      return red('✕');
+    };
 
     console.log('');
     console.log(cyan('FINAL TEST COMPLETED - DB REAL + ROLLBACK'));
@@ -12,16 +26,19 @@
     for (const suite of results.testResults) {
       const passed = suite.numFailingTests === 0;
       const status = passed ? green('PASS') : red('FAIL');
-      console.log(`${status} ${suite.testFilePath}`);
+      console.log(`${status} ${bold(relativePath(suite.testFilePath))}`);
 
+      let currentGroup = '';
       for (const test of suite.testResults) {
-        let icon = red('✕');
-        if (test.status === 'passed') icon = green('✓');
-        if (test.status === 'pending') icon = yellow('○ SKIP');
-        if (test.status === 'todo') icon = yellow('TODO');
-        const group = test.ancestorTitles.length ? `${dim(test.ancestorTitles.join(' | '))} - ` : '';
+        const group = test.ancestorTitles.join(' | ');
+        if (group && group !== currentGroup) {
+          currentGroup = group;
+          console.log(`  ${bold(group)}`);
+        }
+
+        const icon = formatIcon(test.status);
         const duration = typeof test.duration === 'number' ? dim(` (${test.duration} ms)`) : '';
-        console.log(`  ${icon} ${group}${test.title}${duration}`);
+        console.log(`    ${icon} ${dim(test.title)}${duration}`);
       }
     }
 
