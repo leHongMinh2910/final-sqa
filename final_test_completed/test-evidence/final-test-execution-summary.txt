@@ -1,0 +1,14 @@
+FINAL TEST COMPLETED - SERVICE + VALIDATOR
+Command: npm run test:final-db
+Tests: 0 failed, 30 passed, 30 total
+Statements: 97.01% ( 195/201 )
+Branches: 86.36% ( 152/176 )
+Functions: 100% ( 21/21 )
+Lines: 96.93% ( 190/196 )
+
+Scope:
+- Service tests: run with real MySQL database in Docker and rollback by direct prisma.user.deleteMany/deleteMany calls in each testcase.
+- Validator/utils tests: pure logic tests, no database read/write, no rollback needed.
+
+Log source:
+D:\_____________iotProject\library-management-system-main\test-logs\final-completed-coverage-output.txt

@@ -1,5 +1,6 @@
 ﻿import { DELETE, PUT } from '@/app/api/policies/[id]/route';
 import { GET, POST } from '@/app/api/policies/route';
+import { GET as GET_ONE } from '@/app/api/policies/[id]/route';
 import { prisma } from '@/lib/prisma';
 import { Role, Unit } from '@prisma/client';
 import { authToken, cleanupFinalTestData, createDbPolicy, findOrCreateActor, jsonRequest, uniqueId } from '../../_helpers/db-test-utils';
@@ -127,7 +128,109 @@ describe('Quan ly chinh sach - route - DB thuc va rollback', () => {
     expect(json.data.policies.some((item: { id: string }) => item.id === policy.id)).toBe(true);
     // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
   });
-  it('TC_CS_ROUTE_006_KNOWN_FAIL - POST /api/policies phai tu choi khi noi dung trung policy cu nhung khac id', async () => {
+
+  it('TC_CS_ROUTE_005B - GET /api/policies sap xep theo amount va loc isDeleted=false', async () => {
+    // Ham test: GET /api/policies
+    // Duong dan ham: src/app/api/policies/route.ts
+    const policy = await createDbPolicy({ id: uniqueId('TC_POLICY'), name: 'FINAL_TEST_COMPLETED Sort Policy', amount: 1234 });
+
+    // Buoc 1: Goi route GET voi sortBy/sortOrder/isDeleted.
+    const response = await GET(jsonRequest('http://localhost:3000/api/policies?page=1&limit=10&isDeleted=false&sortBy=amount&sortOrder=asc') as never);
+    const json = await response.json();
+
+    // Buoc 2: Check response co policy tu DB that.
+    expect(response.status).toBe(200);
+    expect(json.data.policies.some((item: { id: string }) => item.id === policy.id)).toBe(true);
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
+
+  it('TC_CS_ROUTE_005C - POST /api/policies bao loi khi unit khong hop le', async () => {
+    // Ham test: POST /api/policies
+    // Duong dan ham: src/app/api/policies/route.ts
+    const librarian = await findOrCreateActor(Role.LIBRARIAN);
+
+    // Buoc 1: Goi route POST voi unit khong hop le.
+    const response = await POST(
+      jsonRequest('http://localhost:3000/api/policies', {
+        id: uniqueId('TC_POLICY'),
+        name: 'FINAL_TEST_COMPLETED Invalid Unit Policy',
+        amount: 1000,
+        unit: 'MONTHLY',
+      }, authToken(librarian)) as never
+    );
+    const json = await response.json();
+
+    // Buoc 2: Check loi validate.
+    expect(response.status).toBe(400);
+    expect(json.error).toBe('Unit must be either FIXED or PER_DAY');
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
+  it('TC_CS_ROUTE_006 - GET /api/policies/[id] lay chi tiet policy tu DB that', async () => {
+    // Ham test: GET /api/policies/[id]
+    // Duong dan ham: src/app/api/policies/[id]/route.ts
+    const policy = await createDbPolicy({ id: uniqueId('TC_POLICY'), name: 'FINAL_TEST_COMPLETED Detail Policy' });
+
+    // Buoc 1: Goi route GET chi tiet theo id policy vua tao.
+    const response = await GET_ONE(jsonRequest(`http://localhost:3000/api/policies/${policy.id}`) as never, {
+      params: Promise.resolve({ id: policy.id }),
+    });
+    const json = await response.json();
+
+    // Buoc 2: Check response tra ve dung policy tu DB that.
+    expect(response.status).toBe(200);
+    expect(json.success).toBe(true);
+    expect(json.data.id).toBe(policy.id);
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
+
+  it('TC_CS_ROUTE_007 - GET /api/policies/[id] bao loi khi id khong ton tai', async () => {
+    // Ham test: GET /api/policies/[id]
+    // Duong dan ham: src/app/api/policies/[id]/route.ts
+    const response = await GET_ONE(jsonRequest('http://localhost:3000/api/policies/NOT_FOUND_POLICY') as never, {
+      params: Promise.resolve({ id: 'NOT_FOUND_POLICY' }),
+    });
+    const json = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(json.success).toBe(false);
+  });
+
+  it('TC_CS_ROUTE_008 - PUT /api/policies/[id] bao loi khi amount am', async () => {
+    // Ham test: PUT /api/policies/[id]
+    // Duong dan ham: src/app/api/policies/[id]/route.ts
+    const librarian = await findOrCreateActor(Role.LIBRARIAN);
+    const policy = await createDbPolicy({ id: uniqueId('TC_POLICY') });
+
+    // Buoc 1: Goi route PUT voi amount am.
+    const response = await PUT(
+      jsonRequest(`http://localhost:3000/api/policies/${policy.id}`, { amount: -1 }, authToken(librarian)) as never,
+      { params: Promise.resolve({ id: policy.id }) }
+    );
+    const json = await response.json();
+
+    // Buoc 2: Check loi validate va DB khong doi amount thanh am.
+    const inDb = await prisma.policy.findUnique({ where: { id: policy.id } });
+    expect(response.status).toBe(400);
+    expect(json.success).toBe(false);
+    expect(inDb!.amount).not.toBe(-1);
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
+
+  it('TC_CS_ROUTE_009 - DELETE /api/policies/[id] bao loi khi policy khong ton tai', async () => {
+    // Ham test: DELETE /api/policies/[id]
+    // Duong dan ham: src/app/api/policies/[id]/route.ts
+    const librarian = await findOrCreateActor(Role.LIBRARIAN);
+    const response = await DELETE(
+      jsonRequest('http://localhost:3000/api/policies/NOT_FOUND_POLICY', undefined, authToken(librarian)) as never,
+      { params: Promise.resolve({ id: 'NOT_FOUND_POLICY' }) }
+    );
+    const json = await response.json();
+
+    expect(response.status).toBe(404);
+    expect(json.success).toBe(false);
+  });
+
+  it('TC_CS_ROUTE_010_KNOWN_FAIL - POST /api/policies phai tu choi khi noi dung trung policy cu nhung khac id', async () => {
     // Ham test: POST /api/policies
     // Duong dan ham: src/app/api/policies/route.ts
     // Ghi chu: Case nay co chu dich FAIL neu code chi check trung id ma chua check trung name/amount/unit.
@@ -163,7 +266,7 @@ describe('Quan ly chinh sach - route - DB thuc va rollback', () => {
     // Buoc 4: Rollback nam trong afterEach cleanupFinalTestData().
   });
 
-  it('TC_CS_ROUTE_007_KNOWN_FAIL - PUT /api/policies/[id] phai tu choi khi sua thanh noi dung trung policy khac', async () => {
+  it('TC_CS_ROUTE_011_KNOWN_FAIL - PUT /api/policies/[id] phai tu choi khi sua thanh noi dung trung policy khac', async () => {
     // Ham test: PUT /api/policies/[id]
     // Duong dan ham: src/app/api/policies/[id]/route.ts
     // Ghi chu: Case nay co chu dich FAIL neu code chua check trung name/amount/unit khi update.

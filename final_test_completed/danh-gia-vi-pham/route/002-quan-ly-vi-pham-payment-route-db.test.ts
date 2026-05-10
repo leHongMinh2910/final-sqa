@@ -50,4 +50,38 @@ describe('Quan ly vi pham - payment route - DB thuc va rollback', () => {
     expect(ids).not.toContain(otherFixture.payment.id);
     // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
   });
+
+  it('TC_VP_ROUTE_003 - GET /api/payments sap xep theo amount va loc isDeleted=false', async () => {
+    // Ham test: GET /api/payments
+    // Duong dan ham: src/app/api/payments/route.ts
+    const user = await createDbUser(Role.READER, { fullName: 'FINAL_TEST_COMPLETED Payment Sort User' });
+    const { payment } = await createPaymentFixture(user.id);
+
+    // Buoc 1: Goi route GET voi sortBy/sortOrder va isDeleted=false.
+    const response = await GET_PAYMENTS(jsonRequest('http://localhost:3000/api/payments?page=1&limit=10&isDeleted=false&sortBy=amount&sortOrder=asc') as never);
+    const json = await response.json();
+
+    // Buoc 2: Check response co payment tu DB that.
+    expect(response.status).toBe(200);
+    expect(json.data.payments.some((item: { id: number }) => item.id === payment.id)).toBe(true);
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
+
+  it('TC_VP_ROUTE_004 - GET /api/payments/my search theo policy id va sap xep dueDate', async () => {
+    // Ham test: GET /api/payments/my
+    // Duong dan ham: src/app/api/payments/my/route.ts
+    const user = await createDbUser(Role.READER, { fullName: 'FINAL_TEST_COMPLETED My Payment Search User' });
+    const { policy, payment } = await createPaymentFixture(user.id);
+
+    // Buoc 1: Tao JWT that cho reader va goi route my payments voi search/sort.
+    const response = await GET_MY_PAYMENTS(
+      jsonRequest(`http://localhost:3000/api/payments/my?page=1&limit=10&search=${policy.id}&sortBy=dueDate&sortOrder=desc`, undefined, authToken(user)) as never
+    );
+    const json = await response.json();
+
+    // Buoc 2: Check response co payment cua user dang dang nhap.
+    expect(response.status).toBe(200);
+    expect(json.data.payments.some((item: { id: number }) => item.id === payment.id)).toBe(true);
+    // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
+  });
 });

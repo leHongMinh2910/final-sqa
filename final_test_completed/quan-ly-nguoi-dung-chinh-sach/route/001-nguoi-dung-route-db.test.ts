@@ -98,4 +98,48 @@ describe('Quan ly nguoi dung - route - DB thuc va rollback', () => {
     expect(json.data.users.some((item: { id: number }) => item.id === user.id)).toBe(true);
     // Buoc 3: Rollback nam trong afterEach cleanupFinalTestData().
   });
+
+  it('TC_ND_ROUTE_004 - POST /api/users bao loi khi email sai dinh dang', async () => {
+    // Ham test: POST /api/users
+    // Duong dan ham: src/app/api/users/route.ts
+    const librarian = await findOrCreateActor(Role.LIBRARIAN);
+
+    // Buoc 1: Goi route POST voi email sai dinh dang.
+    const response = await POST(
+      jsonRequest('http://localhost:3000/api/users', {
+        fullName: 'FINAL_TEST_COMPLETED Invalid Email Route User',
+        email: 'email-sai',
+        password: 'FinalTest@123',
+        role: Role.READER,
+      }, authToken(librarian)) as never
+    );
+    const json = await response.json();
+
+    // Buoc 2: Check loi validate va DB khong tao user test.
+    const created = await prisma.user.findFirst({ where: { fullName: 'FINAL_TEST_COMPLETED Invalid Email Route User' } });
+    expect(response.status).toBe(400);
+    expect(json.error).toBe('Invalid email format');
+    expect(created).toBeNull();
+  });
+
+  it('TC_ND_ROUTE_005 - POST /api/users bao loi khi librarian tao ADMIN', async () => {
+    // Ham test: POST /api/users
+    // Duong dan ham: src/app/api/users/route.ts
+    const librarian = await findOrCreateActor(Role.LIBRARIAN);
+
+    // Buoc 1: Goi route POST bang librarian nhung tao role ADMIN.
+    const response = await POST(
+      jsonRequest('http://localhost:3000/api/users', {
+        fullName: 'FINAL_TEST_COMPLETED Forbidden Admin Route User',
+        email: uniqueEmail('forbidden-admin'),
+        password: 'FinalTest@123',
+        role: Role.ADMIN,
+      }, authToken(librarian)) as never
+    );
+    const json = await response.json();
+
+    // Buoc 2: Check loi phan quyen.
+    expect(response.status).toBe(403);
+    expect(json.success).toBe(false);
+  });
 });
